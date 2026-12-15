@@ -26,48 +26,50 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
   .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600}
 
-  input[type=text]{
-    width:100%;border:1px solid var(--line);border-radius:7px;background:var(--paper);
-    color:var(--ink);padding:11px 12px;font-size:16px;text-align:center;letter-spacing:.02em;
+  .spinner{
+    width:18px;height:18px;border-radius:50%;border:2px solid var(--line);
+    border-top-color:var(--signal);animation:spin .8s linear infinite;flex:none;
   }
-  .choice-row{display:flex;gap:10px;margin-top:12px}
-  .choice-row .btn{flex:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .status{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px}
+  .status.connected{color:var(--ok)}
+  .status.error{color:var(--danger)}
+  .status .pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+
+  ul.devices{list-style:none;margin:14px 0 0;padding:0}
+  .device-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .device-row:last-child{border-bottom:none}
+  .device-name{font-size:14px}
+  .device-you{font-size:12px;color:var(--muted)}
 
   .btn{
     display:inline-block;border:1px solid var(--ink);background:var(--ink);color:#fff;
-    padding:10px 16px;border-radius:7px;font-size:14px;cursor:pointer;text-align:center;
+    padding:8px 14px;border-radius:7px;font-size:13px;cursor:pointer;text-align:center;
   }
   .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-  .btn[disabled]{opacity:.45;cursor:not-allowed}
-
-  .status{font-size:13px;color:var(--muted);margin-top:14px;display:flex;align-items:center;gap:8px}
-  .status .pulse{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  .status.connected .pulse{background:var(--ok)}
-  .status.connected{color:var(--ok)}
-  .status.error{color:var(--danger)}
-
-  .dropzone{
-    border:2px dashed var(--line);border-radius:var(--radius);padding:30px 20px;text-align:center;
-    background:var(--card);transition:border-color .15s,background .15s;
-  }
-  .dropzone.drag{border-color:var(--signal);background:#fdf3e9}
-  .dropzone p{margin:0 0 12px;color:var(--muted);font-size:14px}
   input[type=file]{display:none}
+  input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:7px;background:var(--paper);
+    color:var(--ink);padding:10px 12px;font-size:14px;text-align:center;
+  }
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row .btn{flex:1}
+  .link{font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer;background:none;border:none;padding:0}
 
-  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+  .empty{font-size:13px;color:var(--muted);padding:6px 0}
 
   ul.files{list-style:none;margin:0;padding:0}
   .file-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
   .file-row:last-child{border-bottom:none}
   .file-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .file-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+  .file-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
   .file-size{font-size:12px;color:var(--muted)}
 
   .hidden{display:none !important}
 
   @media (prefers-color-scheme: dark){
     :root{ --ink:#f2efe8; --paper:#15181b; --card:#1d2024; --line:#2c3034; --muted:#8a9099; }
-    .dropzone.drag{background:#241e16}
     .btn{color:#14181c}
   }
 </style>
@@ -76,120 +78,61 @@
 <div class="wrap">
   <header>
     <div class="brand"><span class="dot"></span><h1>لوكال شير</h1></div>
-    <p class="sub">اكتب نفس الكود على الجهازين وابدأ تبادل الملفات</p>
+    <p class="sub">بيكتشف الأجهزة الفاتحة الصفحة على نفس الشبكة تلقائي</p>
   </header>
 
-  <div id="screen-start" class="card">
-    <h2>كود الغرفة</h2>
-    <input type="text" id="room-code" placeholder="مثال: ahmed123" maxlength="30">
-    <div class="choice-row">
-      <button class="btn" id="btn-host">إنشاء بهذا الكود</button>
-      <button class="btn btn-ghost" id="btn-join">الدخول بهذا الكود</button>
+  <div class="card">
+    <h2>الحالة</h2>
+    <div class="status" id="status"><div class="spinner" id="spinner"></div><span id="status-text">بندوّر على شبكتك...</span></div>
+    <button class="link" id="manual-toggle" style="margin-top:10px">مش لاقي أجهزة؟ جرب كود يدوي</button>
+    <div id="manual-box" class="hidden" style="margin-top:10px">
+      <input type="text" id="manual-code" placeholder="اكتب كود واحد على كل الأجهزة">
+      <div class="row">
+        <button class="btn" id="manual-connect">اتصال</button>
+      </div>
     </div>
-    <p class="hint">جهاز واحد بس يضغط "إنشاء" بالكود، والباقي يضغطوا "الدخول" بنفس الكود</p>
-    <div id="status-start" class="status hidden"><span class="pulse"></span><span id="status-text"></span></div>
   </div>
 
-  <div id="screen-transfer" class="card hidden">
-    <h2>متصل — ابعت أو استقبل ملفات</h2>
-    <div class="dropzone" id="dropzone">
-      <p>اسحب ملف هنا أو اختاره من جهازك</p>
-      <label class="btn" for="file-input">اختيار ملف</label>
-      <input id="file-input" type="file">
-    </div>
-    <div id="status-transfer" class="status connected"><span class="pulse"></span><span id="transfer-status-text">تم الاتصال</span></div>
+  <div class="card" id="devices-card">
+    <h2>الأجهزة على شبكتك</h2>
+    <ul class="devices" id="device-list"></ul>
+    <p class="empty" id="devices-empty">لسه مفيش أجهزة تانية ظاهرة. سيبها مفتوحة.</p>
   </div>
 
-  <div id="screen-received" class="card hidden">
+  <div class="card hidden" id="received-card">
     <h2>الملفات المستلمة</h2>
     <ul class="files" id="received-list"></ul>
   </div>
 </div>
 
+<input type="file" id="file-input">
+
 <script>
 let peer = null;
-let conn = null;
-let pendingMeta = null;
+let role = null; // 'host' | 'client'
+let hostConn = null;            // client: connection to host
+let connections = new Map();    // host: peerId -> DataConnection
+let deviceLabels = new Map();   // host: peerId -> label
+let pendingRelay = new Map();   // host: conn.peer -> targetId awaiting raw payload
+let pendingMeta = null;         // meta waiting for raw payload (host-self or client)
+let myId = null;
+let sendTargetId = null;
 
-const roomInput = document.getElementById('room-code');
-const statusStart = document.getElementById('status-start');
+const statusEl = document.getElementById('status');
 const statusText = document.getElementById('status-text');
-const transferStatusText = document.getElementById('transfer-status-text');
-
-function showScreens(...names){
-  const all = { start: 'screen-start', transfer: 'screen-transfer', received: 'screen-received' };
-  Object.entries(all).forEach(([k, id]) => {
-    document.getElementById(id).classList.toggle('hidden', !names.includes(k));
-  });
-}
+const spinner = document.getElementById('spinner');
+const deviceListEl = document.getElementById('device-list');
+const devicesEmpty = document.getElementById('devices-empty');
+const receivedCard = document.getElementById('received-card');
+const receivedList = document.getElementById('received-list');
+const fileInput = document.getElementById('file-input');
 
 function setStatus(msg, state){
-  statusStart.classList.remove('hidden');
-  statusStart.classList.toggle('connected', state === 'ok');
-  statusStart.classList.toggle('error', state === 'error');
   statusText.textContent = msg;
+  statusEl.classList.toggle('connected', state === 'ok');
+  statusEl.classList.toggle('error', state === 'error');
+  spinner.classList.toggle('hidden', state === 'ok' || state === 'error');
 }
-
-function normalizeCode(){
-  const code = roomInput.value.trim().replace(/\s+/g, '-');
-  if (!code){ setStatus('اكتب كود الأول', 'error'); return null; }
-  return code;
-}
-
-function setupConnection(connection){
-  conn = connection;
-  conn.on('open', () => {
-    showScreens('transfer', 'received');
-  });
-  conn.on('data', (data) => {
-    if (data && data.__meta){
-      pendingMeta = data;
-      return;
-    }
-    if (pendingMeta){
-      const blob = (data instanceof Blob) ? data : new Blob([data], { type: pendingMeta.mime || 'application/octet-stream' });
-      addReceivedFile(pendingMeta.name, blob);
-      pendingMeta = null;
-    }
-  });
-  conn.on('close', () => {
-    transferStatusText.textContent = 'الاتصال اتقفل';
-  });
-}
-
-document.getElementById('btn-host').addEventListener('click', () => {
-  const code = normalizeCode();
-  if (!code) return;
-  setStatus('بنجهز الغرفة...', null);
-  peer = new Peer(code);
-  peer.on('open', () => setStatus('الغرفة جاهزة — استنى الجهاز التاني يدخل بنفس الكود', 'ok'));
-  peer.on('connection', (connection) => setupConnection(connection));
-  peer.on('error', (err) => {
-    if (err.type === 'unavailable-id'){
-      setStatus('الكود ده مستخدم، جرب كود تاني', 'error');
-    } else {
-      setStatus('حصل خطأ: ' + err.type, 'error');
-    }
-  });
-});
-
-document.getElementById('btn-join').addEventListener('click', () => {
-  const code = normalizeCode();
-  if (!code) return;
-  setStatus('بنتصل...', null);
-  peer = new Peer();
-  peer.on('open', () => {
-    const connection = peer.connect(code, { reliable: true });
-    setupConnection(connection);
-  });
-  peer.on('error', (err) => {
-    if (err.type === 'peer-unavailable'){
-      setStatus('مفيش حد فاتح الكود ده دلوقتي', 'error');
-    } else {
-      setStatus('حصل خطأ: ' + err.type, 'error');
-    }
-  });
-});
 
 function humanSize(bytes){
   const units = ['بايت','كيلوبايت','ميجابايت','جيجابايت'];
@@ -198,30 +141,168 @@ function humanSize(bytes){
   return n.toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
 }
 
-function addReceivedFile(name, blob){
+function addReceivedFile(name, blob, fromLabel){
+  receivedCard.classList.remove('hidden');
   const url = URL.createObjectURL(blob);
   const li = document.createElement('li');
   li.className = 'file-row';
-  li.innerHTML = '<div class="file-meta"><span class="file-name">' + name + '</span><span class="file-size">' + humanSize(blob.size) + '</span></div><a class="btn" href="' + url + '" download="' + name + '">تنزيل</a>';
-  document.getElementById('received-list').prepend(li);
+  li.innerHTML = '<div class="file-meta"><span class="file-name">' + name + '</span>' +
+    '<span class="file-size">' + humanSize(blob.size) + (fromLabel ? ' · من ' + fromLabel : '') + '</span></div>' +
+    '<a class="btn" href="' + url + '" download="' + name + '">تنزيل</a>';
+  receivedList.prepend(li);
 }
 
-function sendFile(file){
-  if (!conn || !conn.open){ return; }
-  transferStatusText.textContent = 'جاري إرسال: ' + file.name;
-  conn.send({ __meta: true, name: file.name, size: file.size, mime: file.type });
-  conn.send(file);
-  setTimeout(() => { transferStatusText.textContent = 'تم الإرسال ✅'; }, 400);
+function renderDevices(list){
+  deviceListEl.innerHTML = '';
+  const others = list.filter((d) => d.id !== myId);
+  devicesEmpty.classList.toggle('hidden', others.length > 0);
+  others.forEach((d) => {
+    const li = document.createElement('li');
+    li.className = 'device-row';
+    li.innerHTML = '<span class="device-name">' + d.label + '</span>' +
+      '<button class="btn send-btn" data-target="' + d.id + '">ابعت ملف</button>';
+    deviceListEl.appendChild(li);
+  });
+  document.querySelectorAll('.send-btn').forEach((btn) => {
+    btn.addEventListener('click', () => { sendTargetId = btn.dataset.target; fileInput.click(); });
+  });
 }
 
-const dropzone = document.getElementById('dropzone');
-const fileInput = document.getElementById('file-input');
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) sendFile(fileInput.files[0]); });
-['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); }));
-['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); }));
-dropzone.addEventListener('drop', (e) => { const file = e.dataTransfer.files[0]; if (file) sendFile(file); });
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (file && sendTargetId) sendFile(file, sendTargetId);
+});
 
-showScreens('start');
+function sendFile(file, targetId){
+  if (role === 'host'){
+    const conn = connections.get(targetId);
+    if (!conn || !conn.open) return;
+    conn.send({ __meta: true, name: file.name, size: file.size, mime: file.type, from: deviceLabels.get(myId) });
+    conn.send(file);
+  } else if (role === 'client' && hostConn && hostConn.open){
+    hostConn.send({ __meta: true, __relayTo: targetId, name: file.name, size: file.size, mime: file.type });
+    hostConn.send(file);
+  }
+}
+
+// ---------- host-side relay/receive ----------
+function hostHandleData(conn, data){
+  if (data && data.__meta){
+    if (data.__relayTo && data.__relayTo !== myId){
+      const targetConn = connections.get(data.__relayTo);
+      if (targetConn && targetConn.open){
+        pendingRelay.set(conn.peer, data.__relayTo);
+        targetConn.send({ __meta: true, name: data.name, size: data.size, mime: data.mime, from: deviceLabels.get(conn.peer) });
+      }
+    } else {
+      pendingMeta = { meta: data, fromConn: conn.peer };
+    }
+    return;
+  }
+  if (pendingRelay.has(conn.peer)){
+    const targetId = pendingRelay.get(conn.peer);
+    pendingRelay.delete(conn.peer);
+    const targetConn = connections.get(targetId);
+    if (targetConn && targetConn.open) targetConn.send(data);
+  } else if (pendingMeta && pendingMeta.fromConn === conn.peer){
+    const meta = pendingMeta.meta;
+    const blob = (data instanceof Blob) ? data : new Blob([data], { type: meta.mime || 'application/octet-stream' });
+    addReceivedFile(meta.name, blob, deviceLabels.get(conn.peer));
+    pendingMeta = null;
+  }
+}
+
+function broadcastDeviceList(){
+  const list = Array.from(deviceLabels.entries()).map(([id, label]) => ({ id, label }));
+  connections.forEach((conn) => { if (conn.open) conn.send({ __devices: true, list }); });
+  renderDevices(list);
+}
+
+function startHost(lobbyId){
+  peer = new Peer(lobbyId);
+  peer.on('open', (id) => {
+    role = 'host';
+    myId = id;
+    deviceLabels.set(id, 'الجهاز ده');
+    setStatus('متصل بالشبكة', 'ok');
+    renderDevices(Array.from(deviceLabels.entries()).map(([i, l]) => ({ id: i, label: l })));
+  });
+  peer.on('connection', (conn) => {
+    connections.set(conn.peer, conn);
+    conn.on('open', () => {
+      deviceLabels.set(conn.peer, 'جهاز ' + connections.size);
+      broadcastDeviceList();
+    });
+    conn.on('data', (data) => hostHandleData(conn, data));
+    conn.on('close', () => {
+      connections.delete(conn.peer);
+      deviceLabels.delete(conn.peer);
+      broadcastDeviceList();
+    });
+  });
+  peer.on('error', (err) => {
+    if (err.type === 'unavailable-id'){
+      startClient(lobbyId);
+    } else {
+      setStatus('حصل خطأ في الاتصال: ' + err.type, 'error');
+    }
+  });
+}
+
+function startClient(lobbyId){
+  peer = new Peer();
+  peer.on('open', (id) => {
+    myId = id;
+    role = 'client';
+    hostConn = peer.connect(lobbyId, { reliable: true });
+    hostConn.on('open', () => setStatus('متصل بالشبكة', 'ok'));
+    hostConn.on('data', (data) => {
+      if (data && data.__devices){ renderDevices(data.list); return; }
+      if (data && data.__meta){ pendingMeta = { meta: data }; return; }
+      if (pendingMeta){
+        const meta = pendingMeta.meta;
+        const blob = (data instanceof Blob) ? data : new Blob([data], { type: meta.mime || 'application/octet-stream' });
+        addReceivedFile(meta.name, blob, meta.from);
+        pendingMeta = null;
+      }
+    });
+    hostConn.on('close', () => setStatus('الاتصال بالشبكة اتقفل، حدّث الصفحة', 'error'));
+  });
+  peer.on('error', (err) => setStatus('حصل خطأ في الاتصال: ' + err.type, 'error'));
+}
+
+function sanitizeId(str){
+  return str.replace(/[^a-zA-Z0-9]/g, '-');
+}
+
+function connectAuto(){
+  setStatus('بندوّر على شبكتك...', null);
+  fetch('https://api.ipify.org?format=json')
+    .then((r) => r.json())
+    .then((data) => {
+      const lobbyId = 'net-' + sanitizeId(data.ip);
+      startHost(lobbyId);
+    })
+    .catch(() => {
+      setStatus('مقدرش أحدد شبكتك — استخدم الكود اليدوي تحت', 'error');
+      document.getElementById('manual-box').classList.remove('hidden');
+    });
+}
+
+document.getElementById('manual-toggle').addEventListener('click', () => {
+  document.getElementById('manual-box').classList.toggle('hidden');
+});
+document.getElementById('manual-connect').addEventListener('click', () => {
+  const code = document.getElementById('manual-code').value.trim();
+  if (!code) return;
+  if (peer) peer.destroy();
+  connections.clear(); deviceLabels.clear(); pendingRelay.clear(); pendingMeta = null;
+  setStatus('بنتصل بالكود...', null);
+  startHost(sanitizeId(code));
+});
+
+connectAuto();
 </script>
 </body>
 </html>
