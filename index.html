@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوكال شير</title>
+<style>
+  :root{
+    --ink:#14181c; --paper:#f6f4ef; --card:#ffffff; --line:#e3ded2;
+    --signal:#d97a2b; --muted:#6b7177; --danger:#b4473a; --ok:#3f8a5c; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:28px 20px 60px}
+  header{margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--signal);flex:none}
+  h1{font-size:22px;margin:0;letter-spacing:-0.01em}
+  .sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600}
+
+  .choice-row{display:flex;gap:10px}
+  .choice-row .btn{flex:1}
+
+  .btn{
+    display:inline-block;border:1px solid var(--ink);background:var(--ink);color:#fff;
+    padding:10px 16px;border-radius:7px;font-size:14px;cursor:pointer;text-align:center;
+  }
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn-small{padding:6px 12px;font-size:13px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+  textarea{
+    width:100%;min-height:90px;border:1px dashed var(--line);border-radius:7px;
+    background:var(--paper);color:var(--ink);padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:12px;resize:vertical;
+  }
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .status{font-size:13px;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:8px}
+  .status .pulse{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .status.connected .pulse{background:var(--ok)}
+  .status.connected{color:var(--ok)}
+
+  .dropzone{
+    border:2px dashed var(--line);border-radius:var(--radius);padding:30px 20px;text-align:center;
+    background:var(--card);transition:border-color .15s,background .15s;
+  }
+  .dropzone.drag{border-color:var(--signal);background:#fdf3e9}
+  .dropzone p{margin:0 0 12px;color:var(--muted);font-size:14px}
+  input[type=file]{display:none}
+
+  #progress-wrap{display:none;margin-top:14px}
+  #progress{height:6px;border-radius:4px;background:var(--line);overflow:hidden}
+  #progress-bar{height:100%;width:0%;background:var(--signal);transition:width .1s}
+  #progress-label{font-size:12px;color:var(--muted);margin-top:6px}
+
+  ul.files{list-style:none;margin:0;padding:0}
+  .file-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .file-row:last-child{border-bottom:none}
+  .file-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .file-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+  .file-size{font-size:12px;color:var(--muted)}
+
+  .hidden{display:none !important}
+
+  @media (prefers-color-scheme: dark){
+    :root{ --ink:#f2efe8; --paper:#15181b; --card:#1d2024; --line:#2c3034; --muted:#8a9099; }
+    .dropzone.drag{background:#241e16}
+    .btn{color:#14181c}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span><h1>لوكال شير</h1></div>
+    <p class="sub">إرسال ملفات مباشرة بين جهازين — بدون رفع الملف لأي سيرفر</p>
+  </header>
+
+  <div id="screen-start" class="card">
+    <h2>ابدأ</h2>
+    <div class="choice-row">
+      <button class="btn" id="btn-create">إنشاء اتصال جديد</button>
+      <button class="btn btn-ghost" id="btn-join">الانضمام باستخدام كود</button>
+    </div>
+  </div>
+
+  <div id="screen-offer" class="card hidden">
+    <h2>الخطوة ١ — ابعت الكود ده للجهاز التاني</h2>
+    <textarea id="offer-code" readonly></textarea>
+    <div class="row">
+      <button class="btn btn-small" id="copy-offer">نسخ الكود</button>
+    </div>
+    <h2 style="margin-top:18px">الخطوة ٢ — الصق الكود اللي هيرجعلك من الجهاز التاني</h2>
+    <textarea id="answer-input" placeholder="الصق كود الرد هنا"></textarea>
+    <div class="row">
+      <button class="btn btn-small" id="confirm-answer">تأكيد الاتصال</button>
+    </div>
+    <div id="status-offer" class="status"><span class="pulse"></span><span>بنستنى كود الرد...</span></div>
+  </div>
+
+  <div id="screen-join" class="card hidden">
+    <h2>الصق الكود اللي جه من الجهاز الأول</h2>
+    <textarea id="offer-input" placeholder="الصق كود الاتصال هنا"></textarea>
+    <div class="row">
+      <button class="btn btn-small" id="create-answer">إنشاء كود الرد</button>
+    </div>
+    <div id="answer-box" class="hidden" style="margin-top:14px">
+      <h2>ابعت كود الرد ده للجهاز الأول</h2>
+      <textarea id="answer-code" readonly></textarea>
+      <div class="row">
+        <button class="btn btn-small" id="copy-answer">نسخ الكود</button>
+      </div>
+    </div>
+    <div id="status-join" class="status"><span class="pulse"></span><span>بنستنى الاتصال...</span></div>
+  </div>
+
+  <div id="screen-transfer" class="card hidden">
+    <h2>متصل — ابعت أو استقبل ملفات</h2>
+    <div class="dropzone" id="dropzone">
+      <p>اسحب ملف هنا أو اختاره من جهازك</p>
+      <label class="btn" for="file-input">اختيار ملف</label>
+      <input id="file-input" type="file">
+    </div>
+    <div id="progress-wrap">
+      <div id="progress"><div id="progress-bar"></div></div>
+      <div id="progress-label"></div>
+    </div>
+  </div>
+
+  <div id="screen-received" class="card hidden">
+    <h2>الملفات المستلمة</h2>
+    <ul class="files" id="received-list"></ul>
+  </div>
+</div>
+
+<script>
+const ICE_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const CHUNK_SIZE = 16 * 1024;
+
+let pc = null;
+let channel = null;
+let incoming = null;
+
+const screens = {
+  start: document.getElementById('screen-start'),
+  offer: document.getElementById('screen-offer'),
+  join: document.getElementById('screen-join'),
+  transfer: document.getElementById('screen-transfer'),
+  received: document.getElementById('screen-received'),
+};
+
+function show(...names){
+  Object.entries(screens).forEach(([k, el]) => {
+    el.classList.toggle('hidden', !names.includes(k));
+  });
+}
+
+function waitIceComplete(peer){
+  return new Promise((resolve) => {
+    if (peer.iceGatheringState === 'complete') { resolve(); return; }
+    peer.addEventListener('icegatheringstatechange', function handler(){
+      if (peer.iceGatheringState === 'complete'){
+        peer.removeEventListener('icegatheringstatechange', handler);
+        resolve();
+      }
+    });
+  });
+}
+
+function encodeDesc(desc){ return btoa(encodeURIComponent(JSON.stringify(desc))); }
+function decodeDesc(str){ return JSON.parse(decodeURIComponent(atob(str.trim()))); }
+
+function setConnectedUI(){
+  show('transfer', 'received');
+  const statusEls = document.querySelectorAll('.status');
+  statusEls.forEach(el => el.classList.add('connected'));
+}
+
+function setupChannel(ch){
+  channel = ch;
+  channel.binaryType = 'arraybuffer';
+  channel.onopen = () => setConnectedUI();
+  channel.onmessage = (e) => {
+    if (typeof e.data === 'string'){
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'meta'){
+        incoming = { name: msg.name, size: msg.size, mime: msg.mime, chunks: [], received: 0 };
+        showProgress(true, 'استقبال: ' + msg.name, 0);
+      } else if (msg.type === 'done' && incoming){
+        const blob = new Blob(incoming.chunks, { type: incoming.mime || 'application/octet-stream' });
+        addReceivedFile(incoming.name, blob);
+        showProgress(false);
+        incoming = null;
+      }
+    } else if (incoming) {
+      incoming.chunks.push(e.data);
+      incoming.received += e.data.byteLength;
+      showProgress(true, 'استقبال: ' + incoming.name, incoming.received / incoming.size);
+    }
+  };
+}
+
+function showProgress(visible, label, ratio){
+  const wrap = document.getElementById('progress-wrap');
+  wrap.style.display = visible ? 'block' : 'none';
+  if (visible){
+    document.getElementById('progress-bar').style.width = Math.round((ratio||0) * 100) + '%';
+    document.getElementById('progress-label').textContent = label + ' — ' + Math.round((ratio||0) * 100) + '%';
+  }
+}
+
+function addReceivedFile(name, blob){
+  const url = URL.createObjectURL(blob);
+  const li = document.createElement('li');
+  li.className = 'file-row';
+  li.innerHTML = `
+    <div class="file-meta">
+      <span class="file-name">${name}</span>
+      <span class="file-size">${humanSize(blob.size)}</span>
+    </div>
+    <a class="btn btn-small" href="${url}" download="${name}">تنزيل</a>
+  `;
+  document.getElementById('received-list').prepend(li);
+}
+
+function humanSize(bytes){
+  const units = ['بايت','كيلوبايت','ميجابايت','جيجابايت'];
+  let i = 0, n = bytes;
+  while (n >= 1024 && i < units.length - 1){ n /= 1024; i++; }
+  return n.toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+}
+
+function sendFile(file){
+  channel.send(JSON.stringify({ type: 'meta', name: file.name, size: file.size, mime: file.type }));
+  let offset = 0;
+  const reader = new FileReader();
+  showProgress(true, 'إرسال: ' + file.name, 0);
+
+  function readSlice(o){
+    reader.readAsArrayBuffer(file.slice(o, o + CHUNK_SIZE));
+  }
+
+  reader.onload = (e) => {
+    channel.send(e.target.result);
+    offset += e.target.result.byteLength;
+    showProgress(true, 'إرسال: ' + file.name, offset / file.size);
+    if (offset < file.size){
+      if (channel.bufferedAmount > 4 * 1024 * 1024){
+        channel.bufferedAmountLowThreshold = 1 * 1024 * 1024;
+        channel.onbufferedamountlow = () => { channel.onbufferedamountlow = null; readSlice(offset); };
+      } else {
+        readSlice(offset);
+      }
+    } else {
+      channel.send(JSON.stringify({ type: 'done' }));
+      showProgress(false);
+    }
+  };
+  readSlice(0);
+}
+
+// ---- create (offer) flow ----
+document.getElementById('btn-create').addEventListener('click', async () => {
+  show('offer');
+  pc = new RTCPeerConnection(ICE_CONFIG);
+  setupChannel(pc.createDataChannel('file'));
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await waitIceComplete(pc);
+  document.getElementById('offer-code').value = encodeDesc(pc.localDescription);
+});
+
+document.getElementById('copy-offer').addEventListener('click', () => {
+  const ta = document.getElementById('offer-code');
+  ta.select();
+  navigator.clipboard?.writeText(ta.value);
+});
+
+document.getElementById('confirm-answer').addEventListener('click', async () => {
+  const val = document.getElementById('answer-input').value;
+  if (!val.trim()) return;
+  try {
+    const answer = decodeDesc(val);
+    await pc.setRemoteDescription(answer);
+  } catch (err){
+    alert('الكود غير صالح، اتأكد إنك نسخته كامل');
+  }
+});
+
+// ---- join (answer) flow ----
+document.getElementById('btn-join').addEventListener('click', () => show('join'));
+
+document.getElementById('create-answer').addEventListener('click', async () => {
+  const val = document.getElementById('offer-input').value;
+  if (!val.trim()) return;
+  try {
+    const offer = decodeDesc(val);
+    pc = new RTCPeerConnection(ICE_CONFIG);
+    pc.ondatachannel = (e) => setupChannel(e.channel);
+    await pc.setRemoteDescription(offer);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitIceComplete(pc);
+    document.getElementById('answer-code').value = encodeDesc(pc.localDescription);
+    document.getElementById('answer-box').classList.remove('hidden');
+  } catch (err){
+    alert('الكود غير صالح، اتأكد إنك نسخته كامل');
+  }
+});
+
+document.getElementById('copy-answer').addEventListener('click', () => {
+  const ta = document.getElementById('answer-code');
+  ta.select();
+  navigator.clipboard?.writeText(ta.value);
+});
+
+// ---- file sending UI ----
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) sendFile(fileInput.files[0]);
+});
+['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+dropzone.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (file && channel && channel.readyState === 'open') sendFile(file);
+});
+
+show('start');
+</script>
+</body>
+</html>
